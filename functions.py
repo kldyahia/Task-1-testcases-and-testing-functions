@@ -196,17 +196,7 @@ def QuantizeSignal(signal, bits=None, levels=None):
 
 
 def MovingAverage(signal, window_size):
-    """
-    Compute moving average of signal with given window size.
 
-    Args:
-        signal: (indices, samples) tuple
-        window_size: int, number of points in averaging window (must be >= 1)
-
-    Returns:
-        (new_indices, averaged_samples) tuple
-        Output length equals input length. Edges use asymmetric windows.
-    """
     if window_size < 1:
         raise ValueError("window_size must be >= 1")
 
@@ -271,18 +261,7 @@ def SecondDerivative(signal):
 
 
 def Convolve(signal1, signal2):
-    """
-    Compute convolution of two signals: y(n) = sum(x(k) * h(n-k)).
 
-    Args:
-        signal1: (indices, samples) tuple - input signal
-        signal2: (indices, samples) tuple - impulse response / kernel
-
-    Returns:
-        (conv_indices, conv_samples) tuple
-        Output length = len(signal1) + len(signal2) - 1.
-        Output indices start at idx1[0] + idx2[0].
-    """
     indices1, samples1 = signal1
     indices2, samples2 = signal2
 
