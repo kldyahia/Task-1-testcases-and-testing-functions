@@ -279,3 +279,117 @@ def Convolve(signal1, signal2):
             conv_samples[i + j] += samples1[i] * samples2[j]
 
     return conv_indices, conv_samples
+
+
+def _compute_dft_idft(samples, inverse=False):
+    """
+    Core computation for both DFT and IDFT.
+
+    DFT: X[k] = Σ(x[n] * e^(-j*2π*k*n/N))
+    IDFT: x[n] = (1/N) * Σ(X[k] * e^(j*2π*k*n/N))
+
+    The only differences are:
+    1. Sign of the exponent (- for DFT, + for IDFT)
+    2. Scaling factor (1 for DFT, 1/N for IDFT)
+
+    Args:
+        samples: Input samples (time-domain for DFT, frequency-domain complex for IDFT)
+        inverse: If True, compute IDFT; if False, compute DFT
+
+    Returns:
+        For DFT: (amplitudes, phases) - lists of magnitude and phase for each frequency bin
+        For IDFT: (indices, samples) - reconstructed time-domain signal
+    """
+    import math
+    import cmath
+
+    N = len(samples)
+    if N == 0:
+        if inverse:
+            return [], []
+        return [], []
+
+    sign = 1 if inverse else -1  # +j for IDFT, -j for DFT
+    scale = 1.0 / N if inverse else 1.0  # 1/N for IDFT
+
+    result = []
+
+    for k in range(N):
+        # Compute sum: Σ(samples[n] * e^(sign * j * 2π * k * n / N))
+        total = 0 + 0j
+        for n in range(N):
+            angle = sign * 2 * math.pi * k * n / N
+            total += samples[n] * cmath.exp(1j * angle)
+
+        total *= scale
+
+        if inverse:
+            # IDFT: return real part as time-domain sample
+            result.append(total.real)
+        else:
+            # DFT: return amplitude and phase
+            amplitude = abs(total)
+            phase = cmath.phase(total)  # Returns value in [-π, π]
+            result.append((amplitude, phase))
+
+    if inverse:
+        # For IDFT, return indices starting from 0 and reconstructed samples
+        indices = list(range(N))
+        return indices, result
+    else:
+        # For DFT, return amplitudes and phases as separate lists
+        amplitudes = [r[0] for r in result]
+        phases = [r[1] for r in result]
+        return amplitudes, phases
+
+
+def DFT(signal, sampling_freq):
+    """
+    Compute Discrete Fourier Transform of a signal.
+
+    Args:
+        signal: Tuple of (indices, samples) - time domain signal
+        sampling_freq: Sampling frequency in Hz
+
+    Returns:
+        Tuple of (frequencies, amplitudes, phases)
+        - frequencies: List of frequency values in Hz for each bin
+        - amplitudes: List of magnitude values for each frequency bin
+        - phases: List of phase values in radians for each frequency bin
+    """
+    indices, samples = signal
+    N = len(samples)
+
+    # Compute DFT
+    amplitudes, phases = _compute_dft_idft(samples, inverse=False)
+
+    # Compute frequency axis: k * fs / N for k = 0 to N-1
+    frequencies = [k * sampling_freq / N for k in range(N)]
+
+    return frequencies, amplitudes, phases
+
+
+def IDFT(amplitudes, phases, sampling_freq):
+    """
+    Compute Inverse Discrete Fourier Transform to reconstruct signal.
+
+    Args:
+        amplitudes: List of magnitude values for each frequency bin
+        phases: List of phase values in radians for each frequency bin
+        sampling_freq: Sampling frequency in Hz (used for time axis)
+
+    Returns:
+        Tuple of (indices, samples) - reconstructed time domain signal
+    """
+    N = len(amplitudes)
+    if N != len(phases):
+        raise ValueError("Amplitudes and phases must have the same length")
+
+    # Convert amplitude/phase to complex frequency domain samples
+    import cmath
+    freq_samples = [amplitudes[k] * cmath.exp(1j * phases[k]) for k in range(N)]
+
+    # Compute IDFT
+    indices, samples = _compute_dft_idft(freq_samples, inverse=True)
+
+    return indices, samples
